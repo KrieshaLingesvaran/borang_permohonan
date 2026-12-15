@@ -2,134 +2,128 @@
 
 session_start();
 
-require __DIR__ . '/database.php';
+// Connect to MySQL database
+$conn = new mysqli("localhost", "root", "", "db_permohonan");
 
-// Get form information
-$nama = trim($_POST['nama'] ?? '');
-$email = trim($_POST['email'] ?? '');
-$telefon = trim($_POST['telefon'] ?? '');
-$tujuan = trim($_POST['tujuan'] ?? '');
+if ($conn->connect_error) {
+    die("Database connection failed: " . $conn->connect_error);
+}
+
+$conn->set_charset("utf8mb4");
+
+// Get form data
+$nama_penuh = trim($_POST['nama_penuh'] ?? '');
+$no_kp = trim($_POST['no_kp'] ?? '');
+$emel = trim($_POST['emel'] ?? '');
+
+// Store submitted data temporarily
+$data = [
+    'nama_penuh' => $nama_penuh,
+    'no_kp' => $no_kp,
+    'emel' => $emel
+];
 
 // Validation
-$error = [];
+$errors = [];
 
-if ($nama == "") {
-    $error['nama'] = "Nama diperlukan";
+// Validate full name
+if (empty($nama_penuh)) {
+    $errors['nama_penuh'] = "Sila isi nama penuh anda.";
 }
 
-if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-    $error['email'] = "Masukkan email yang sah";
+// Validate IC number
+if (empty($no_kp)) {
+    $errors['no_kp'] = "Sila isi nombor kad pengenalan.";
+} elseif (!ctype_digit($no_kp)) {
+    $errors['no_kp'] = "Nombor kad pengenalan mestilah angka sahaja.";
+} elseif (strlen($no_kp) != 12) {
+    $errors['no_kp'] = "Nombor kad pengenalan mestilah 12 digit.";
 }
 
-if ($telefon == "") {
-    $error['telefon'] = "Nombor telefon diperlukan";
-}
-
-if ($tujuan == "") {
-    $error['tujuan'] = "Tujuan permohonan diperlukan";
+// Validate email
+if (empty($emel)) {
+    $errors['emel'] = "Sila isi alamat e-mel anda.";
+} elseif (!filter_var($emel, FILTER_VALIDATE_EMAIL)) {
+    $errors['emel'] = "E-mel anda tidak lengkap atau tidak sah.";
 }
 
 // If validation fails
-if (!empty($error)) {
+if (!empty($errors)) {
 
-    $_SESSION['error'] = $error;
+    $_SESSION['errors'] = $errors;
+    $_SESSION['old_data'] = $data;
 
-    $_SESSION['old'] = [
-        'nama' => $nama,
-        'email' => $email,
-        'telefon' => $telefon,
-        'tujuan' => $tujuan
-    ];
+    $conn->close();
 
     header("Location: index.php");
     exit();
 }
 
-// Check existing record
-$check = mysqli_query(
-    $conn,
-    "SELECT id FROM permohonan ORDER BY id ASC LIMIT 1"
+// 1. SAVE INTO SESSION
+$_SESSION['permohonan'] = $data;
+
+// 2. SAVE INTO COOKIES (3 minutes)
+$cookie_data = json_encode($data);
+
+setcookie(
+    "permohonan",
+    $cookie_data,
+    time() + 180,
+    "/"
 );
 
-if (!$check) {
-    die("Database error: " . mysqli_error($conn));
-}
+// 3. SAVE INTO MYSQL
+// Check whether a record already exists
+$result = $conn->query("SELECT id FROM permohonan LIMIT 1");
 
-// If record exists, UPDATE
-if (mysqli_num_rows($check) > 0) {
+if ($result && $result->num_rows > 0) {
 
-    $row = mysqli_fetch_assoc($check);
+    // UPDATE existing record
+    $row = $result->fetch_assoc();
     $id = $row['id'];
 
     $stmt = $conn->prepare(
         "UPDATE permohonan
-         SET nama=?, email=?, telefon=?, tujuan=?
-         WHERE id=?"
+         SET nama_penuh = ?, no_kp = ?, emel = ?
+         WHERE id = ?"
     );
 
     $stmt->bind_param(
-        "ssssi",
-        $nama,
-        $email,
-        $telefon,
-        $tujuan,
+        "sssi",
+        $nama_penuh,
+        $no_kp,
+        $emel,
         $id
     );
 
-    $message = "Permohonan berjaya dikemaskini!";
-
-}
-
-// If no record exists, INSERT
-else {
-
-    $stmt = $conn->prepare(
-        "INSERT INTO permohonan
-         (nama, email, telefon, tujuan)
-         VALUES (?, ?, ?, ?)"
-    );
-
-    $stmt->bind_param(
-        "ssss",
-        $nama,
-        $email,
-        $telefon,
-        $tujuan
-    );
-
-    $message = "Permohonan berjaya disimpan!";
-
-}
-
-// Execute query
-if ($stmt->execute()) {
-
-    // SESSION
-    $_SESSION['permohonan'] = [
-        'nama' => $nama,
-        'email' => $email,
-        'telefon' => $telefon,
-        'tujuan' => $tujuan
-    ];
-
-    // COOKIES (7 days)
-    setcookie("nama", $nama, time() + (86400 * 7), "/");
-    setcookie("email", $email, time() + (86400 * 7), "/");
-    setcookie("telefon", $telefon, time() + (86400 * 7), "/");
-    setcookie("tujuan", $tujuan, time() + (86400 * 7), "/");
-
-    $_SESSION['success'] = $message;
-
-    header("Location: index.php?papar=mysql");
-    exit();
+    $stmt->execute();
+    $stmt->close();
 
 } else {
 
-    echo "Error: " . $stmt->error;
+    // INSERT first record
+    $stmt = $conn->prepare(
+        "INSERT INTO permohonan
+         (nama_penuh, no_kp, emel)
+         VALUES (?, ?, ?)"
+    );
 
+    $stmt->bind_param(
+        "sss",
+        $nama_penuh,
+        $no_kp,
+        $emel
+    );
+
+    $stmt->execute();
+    $stmt->close();
 }
 
-$stmt->close();
+// Close database connection
 $conn->close();
+
+// Return to index.php
+header("Location: index.php");
+exit();
 
 ?>

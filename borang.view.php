@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -8,129 +9,101 @@
     <title>Borang Permohonan</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-
 </head>
 
-<body class="bg-light">
+<body>
 
-<div class="container mt-5">
+<div class="container mt-4">
 
-    <div class="card shadow mx-auto" style="max-width: 650px;">
+    <div class="d-flex justify-content-end gap-2 mb-4">
 
-        <div class="card-header bg-primary text-white text-center p-3">
-            <h2>Borang Permohonan</h2>
-        </div>
+        <form method="POST" action="index.php">
+            <button type="submit" name="source" value="session"
+                class="btn btn-primary">
+                Session
+            </button>
+        </form>
 
-        <div class="card-body p-4">
+        <form method="POST" action="index.php">
+            <button type="submit" name="source" value="cookies"
+                class="btn btn-success">
+                Cookies
+            </button>
+        </form>
 
-            <!-- THREE DATA BUTTONS -->
-            <div class="d-flex gap-2 mb-4">
+        <form method="POST" action="index.php">
+            <button type="submit" name="source" value="mysql"
+                class="btn btn-dark">
+                MySQL
+            </button>
+        </form>
 
-                <a href="index.php?papar=session"
-                   class="btn btn-success flex-fill">
-                    SESSION
-                </a>
-
-                <a href="index.php?papar=cookies"
-                   class="btn btn-warning flex-fill">
-                    COOKIES
-                </a>
-
-                <a href="index.php?papar=mysql"
-                   class="btn btn-info flex-fill">
-                    MYSQL
-                </a>
-
-            </div>
-
-            <!-- Success Message -->
-            <?php if ($success != '') { ?>
-
-                <div class="alert alert-success">
-                    <?php echo htmlspecialchars($success); ?>
-                </div>
-
-            <?php } ?>
-
-            <!-- Form -->
-            <form action="proses.php" method="POST">
-
-                <!-- Nama -->
-                <div class="mb-3">
-
-                    <label class="form-label">Nama Penuh</label>
-
-                    <input type="text"
-                           name="nama"
-                           class="form-control"
-                           placeholder="Masukkan nama penuh"
-                           value="<?php echo htmlspecialchars($data['nama'] ?? ''); ?>">
-
-                    <small class="text-danger">
-                        <?php echo htmlspecialchars($error['nama'] ?? ''); ?>
-                    </small>
-
-                </div>
-
-                <!-- Email -->
-                <div class="mb-3">
-
-                    <label class="form-label">Email</label>
-
-                    <input type="email"
-                           name="email"
-                           class="form-control"
-                           placeholder="Masukkan email"
-                           value="<?php echo htmlspecialchars($data['email'] ?? ''); ?>">
-
-                    <small class="text-danger">
-                        <?php echo htmlspecialchars($error['email'] ?? ''); ?>
-                    </small>
-
-                </div>
-
-                <!-- Phone -->
-                <div class="mb-3">
-
-                    <label class="form-label">Nombor Telefon</label>
-
-                    <input type="text"
-                           name="telefon"
-                           class="form-control"
-                           placeholder="Masukkan nombor telefon"
-                           value="<?php echo htmlspecialchars($data['telefon'] ?? ''); ?>">
-
-                    <small class="text-danger">
-                        <?php echo htmlspecialchars($error['telefon'] ?? ''); ?>
-                    </small>
-
-                </div>
-
-                <!-- Purpose -->
-                <div class="mb-3">
-
-                    <label class="form-label">Tujuan Permohonan</label>
-
-                    <textarea name="tujuan"
-                              class="form-control"
-                              rows="3"
-                              placeholder="Nyatakan tujuan permohonan"><?php echo htmlspecialchars($data['tujuan'] ?? ''); ?></textarea>
-
-                    <small class="text-danger">
-                        <?php echo htmlspecialchars($error['tujuan'] ?? ''); ?>
-                    </small>
-
-                </div>
-
-                <!-- Save Button -->
-                <button type="submit" class="btn btn-primary w-100">
-                    SIMPAN
-                </button>
-
-            </form>
-
-        </div>
     </div>
+
+    <h2 class="text-center mb-4">BORANG PERMOHONAN</h2>
+
+    <form action="proses.php" method="POST">
+
+        <div class="mb-3">
+
+            <label class="form-label">
+                Nama Penuh <span class="text-danger">*</span>
+            </label>
+
+            <input type="text" name="nama_penuh"
+                class="form-control"
+                value="<?= htmlspecialchars($nama_penuh) ?>">
+
+            <?php if (isset($errors['nama_penuh'])): ?>
+                <div class="text-danger">
+                    <?= htmlspecialchars($errors['nama_penuh']) ?>
+                </div>
+            <?php endif; ?>
+
+        </div>
+
+        <div class="mb-3">
+
+            <label class="form-label">
+                No. Kad Pengenalan <span class="text-danger">*</span>
+            </label>
+
+            <input type="text" name="no_kp"
+                class="form-control"
+                value="<?= htmlspecialchars($no_kp) ?>">
+
+            <?php if (isset($errors['no_kp'])): ?>
+                <div class="text-danger">
+                    <?= htmlspecialchars($errors['no_kp']) ?>
+                </div>
+            <?php endif; ?>
+
+        </div>
+
+        <div class="mb-3">
+
+            <label class="form-label">
+                E-mel <span class="text-danger">*</span>
+            </label>
+
+            <input type="text" name="emel"
+                class="form-control"
+                value="<?= htmlspecialchars($emel) ?>">
+
+            <?php if (isset($errors['emel'])): ?>
+                <div class="text-danger">
+                    <?= htmlspecialchars($errors['emel']) ?>
+                </div>
+            <?php endif; ?>
+
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Submit
+        </button>
+
+    </form>
+
 </div>
 
 </body>

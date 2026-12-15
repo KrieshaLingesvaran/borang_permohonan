@@ -1,70 +1,75 @@
-<?php
 
+<?php
 session_start();
 
-require __DIR__ . '/database.php';
+$nama_penuh = "";
+$no_kp = "";
+$emel = "";
 
-// Get selected data source
-$papar = $_GET['papar'] ?? '';
+$errors = [];
 
-// Get messages
-$error = $_SESSION['error'] ?? [];
-$success = $_SESSION['success'] ?? '';
+// Database connection
+$conn = new mysqli("localhost", "root", "", "db_permohonan");
 
-// Get previous form information
-$old = $_SESSION['old'] ?? [];
-
-// Clear temporary messages
-unset($_SESSION['error']);
-unset($_SESSION['success']);
-unset($_SESSION['old']);
-
-// Default empty data
-$data = [
-    'nama' => '',
-    'email' => '',
-    'telefon' => '',
-    'tujuan' => ''
-];
-
-// SESSION
-if ($papar == 'session') {
-
-    $data = $_SESSION['permohonan'] ?? $data;
-
+if ($conn->connect_error) {
+    die("Database connection failed: " . $conn->connect_error);
 }
 
-// COOKIES
-elseif ($papar == 'cookies') {
+$conn->set_charset("utf8mb4");
 
-    $data = [
-        'nama' => $_COOKIE['nama'] ?? '',
-        'email' => $_COOKIE['email'] ?? '',
-        'telefon' => $_COOKIE['telefon'] ?? '',
-        'tujuan' => $_COOKIE['tujuan'] ?? ''
-    ];
-
+// Display validation errors
+if (isset($_SESSION['errors'])) {
+    $errors = $_SESSION['errors'];
+    unset($_SESSION['errors']);
 }
 
-// MYSQL
-elseif ($papar == 'mysql') {
+// Select data source
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['source'])) {
 
-    $result = mysqli_query(
-        $conn,
-        "SELECT * FROM permohonan ORDER BY id ASC LIMIT 1"
-    );
+    $source = $_POST['source'];
+    $data = [];
 
-    if ($result && mysqli_num_rows($result) > 0) {
-        $data = mysqli_fetch_assoc($result);
+    if ($source === "session") {
+        $data = $_SESSION['permohonan'] ?? [];
     }
 
+    elseif ($source === "cookies") {
+        if (isset($_COOKIE['permohonan'])) {
+            $data = json_decode($_COOKIE['permohonan'], true) ?? [];
+        }
+    }
+
+    elseif ($source === "mysql") {
+        $result = $conn->query("SELECT * FROM permohonan ORDER BY id DESC LIMIT 1");
+
+        if ($result && $result->num_rows > 0) {
+            $data = $result->fetch_assoc();
+        }
+    }
+
+    $nama_penuh = $data['nama_penuh'] ?? "";
+    $no_kp = $data['no_kp'] ?? "";
+    $emel = $data['emel'] ?? "";
 }
 
-// Keep old information if validation fails
-if (!empty($old)) {
-    $data = array_merge($data, $old);
+// Display previously entered values
+elseif (isset($_SESSION['old_data'])) {
+
+    $nama_penuh = $_SESSION['old_data']['nama_penuh'] ?? "";
+    $no_kp = $_SESSION['old_data']['no_kp'] ?? "";
+    $emel = $_SESSION['old_data']['emel'] ?? "";
+
+    unset($_SESSION['old_data']);
 }
 
-require __DIR__ . '/borang.view.php';
+elseif (isset($_SESSION['permohonan'])) {
 
-?>
+    $nama_penuh = $_SESSION['permohonan']['nama_penuh'] ?? "";
+    $no_kp = $_SESSION['permohonan']['no_kp'] ?? "";
+    $emel = $_SESSION['permohonan']['emel'] ?? "";
+}
+
+$conn->close();
+
+// Load the HTML interface
+require 'borang.view.php';
